@@ -2,8 +2,8 @@
 // @name         Frontend Redirect — FMHY Privacy Frontends (large)
 // @namespace    muse.frontend-redirect
 // @version      1.5.0
-// @updateURL    https://raw.githubusercontent.com/your1fry1malce/frontend-redirect/main/frontend-redirect.user.js
-// @downloadURL  https://raw.githubusercontent.com/your1fry1malce/frontend-redirect/main/frontend-redirect.user.js
+// @updateURL    https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
+// @downloadURL  https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @description  Redirects supported websites to alternative frontends, with broad default coverage, manual instance selection, bypass, and original-link controls.
 // @match        *://*/*
 // @run-at       document-start
