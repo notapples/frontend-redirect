@@ -9,7 +9,7 @@ Frontend Redirect is a userscript that sends sites like Reddit, Instagram, TikTo
 1. Install a userscript manager for your browser, such as [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey.
 2. Click the install link:
 
-   **[Install Frontend Redirect](https://raw.githubusercontent.com/your1fry1malce/frontend-redirect/main/frontend-redirect.user.js)**
+   **[Install Frontend Redirect](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)**
 
 3. Your userscript manager will show an install screen — click **Install**.
 
