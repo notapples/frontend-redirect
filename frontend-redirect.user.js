@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Frontend Redirect — FMHY Privacy Frontends (large)
 // @namespace    muse.frontend-redirect
-// @version      1.5.0
+// @version      1.6.0
 // @updateURL    https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @downloadURL  https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @description  Redirects supported websites to alternative frontends, with broad default coverage, manual instance selection, bypass, and original-link controls.
@@ -369,10 +369,77 @@
     if (!saveSettings(settings)) { alert('Unable to save settings.'); return; }
     location.reload();
   }
+  function openSettingsPanel() {
+    const existing = document.getElementById('frontend-redirect-panel');
+    if (existing) { existing.remove(); return; }
+    const settings = readSettings();
+    const overlay = document.createElement('div');
+    overlay.id = 'frontend-redirect-panel';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:Canvas;color:CanvasText;max-width:440px;width:92%;max-height:82vh;overflow:auto;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,0.35);border:1px solid rgba(128,128,128,0.4);';
+    const title = document.createElement('div');
+    title.textContent = 'Frontend Redirect — services';
+    title.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:4px;';
+    box.appendChild(title);
+    const note = document.createElement('div');
+    note.textContent = 'Switches save immediately. Reload the page to apply them here. Instances are changed under "Instance settings".';
+    note.style.cssText = 'font-size:12px;opacity:0.75;margin-bottom:10px;';
+    box.appendChild(note);
+    for (const rule of RULES) {
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid rgba(128,128,128,0.25);cursor:pointer;';
+      const text = document.createElement('span');
+      const name = document.createElement('span');
+      name.textContent = rule.key;
+      name.style.cssText = 'font-size:14px;';
+      const detail = document.createElement('span');
+      detail.textContent = rule.instance ? ' → ' + rule.instance : ' — no instance set';
+      detail.style.cssText = 'font-size:12px;opacity:0.65;';
+      text.appendChild(name);
+      text.appendChild(detail);
+      const toggle = document.createElement('input');
+      toggle.type = 'checkbox';
+      toggle.checked = !!rule.enabled;
+      toggle.style.cssText = 'width:20px;height:20px;flex:none;cursor:pointer;';
+      toggle.addEventListener('change', function () {
+        if (toggle.checked && !validHost(rule.instance)) {
+          alert('Set a valid instance hostname for ' + rule.key + ' first (Tampermonkey menu → Instance settings).');
+          toggle.checked = false;
+          return;
+        }
+        rule.enabled = toggle.checked;
+        const current = Object.assign({}, settings[rule.key] || {});
+        current.enabled = toggle.checked;
+        settings[rule.key] = current;
+        if (!saveSettings(settings)) { alert('Unable to save settings.'); }
+      });
+      row.appendChild(text);
+      row.appendChild(toggle);
+      box.appendChild(row);
+    }
+    const footer = document.createElement('div');
+    footer.style.cssText = 'display:flex;gap:8px;margin-top:14px;';
+    const reloadBtn = document.createElement('button');
+    reloadBtn.textContent = 'Reload page';
+    reloadBtn.style.cssText = 'flex:1;padding:8px;border-radius:8px;cursor:pointer;';
+    reloadBtn.addEventListener('click', function () { location.reload(); });
+    const closeBtn = document.createElement('button');
+    closeBtn.textContent = 'Close';
+    closeBtn.style.cssText = 'flex:1;padding:8px;border-radius:8px;cursor:pointer;';
+    closeBtn.addEventListener('click', function () { overlay.remove(); });
+    footer.appendChild(reloadBtn);
+    footer.appendChild(closeBtn);
+    box.appendChild(footer);
+    overlay.appendChild(box);
+    overlay.addEventListener('click', function (event) { if (event.target === overlay) { overlay.remove(); } });
+    document.documentElement.appendChild(overlay);
+  }
   if (typeof GM_registerMenuCommand === 'function') {
-    GM_registerMenuCommand('Frontend Redirect: Configure services', configureService);
+    GM_registerMenuCommand('Frontend Redirect: Configure services', openSettingsPanel);
+    GM_registerMenuCommand('Frontend Redirect: Instance settings', configureService);
     GM_registerMenuCommand('Frontend Redirect: Reset all defaults', function () {
-      if (confirm('Reset all service settings to v1.5.0 defaults?')) {
+      if (confirm('Reset all service settings to v1.6.0 defaults?')) {
         if (saveSettings({})) { location.reload(); } else { alert('Unable to save settings.'); }
       }
     });
