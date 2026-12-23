@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Frontend Redirect — FMHY Privacy Frontends (large)
 // @namespace    muse.frontend-redirect
-// @version      1.7.0
+// @version      1.7.1
 // @updateURL    https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @downloadURL  https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @description  Redirects supported websites to alternative frontends, with broad default coverage, manual instance selection, bypass, and original-link controls.
@@ -24,7 +24,7 @@
    */
   const RULES = [
     // key,          on,     instance,                          hosts, skipPrefixes, transform
-    ['reddit', true, '', ['reddit.com','www.reddit.com','new.reddit.com','old.reddit.com','np.reddit.com','m.reddit.com'], ['/login','/register','/account','/settings','/submit','/message','/chat','/mod','/premium','/api']],
+    ['reddit', true, 'safereddit.com', ['reddit.com','www.reddit.com','new.reddit.com','old.reddit.com','np.reddit.com','m.reddit.com'], ['/login','/register','/account','/settings','/submit','/message','/chat','/mod','/premium','/api']],
     ['youtube', false, 'piped.private.coffee', ['youtube.com','www.youtube.com','m.youtube.com'], ['/signin','/login','/account','/upload','/create','/feed/subscriptions','/feed/history','/feed/library','/paid_memberships','/purchase','/verify_age'], 'yt'],
     ['instagram', true, 'kittygram.irelephant.net', ['instagram.com','www.instagram.com'], ['/accounts','/direct','/create','/challenge','/oauth','/settings','/stories','/age_verification']],
     ['tiktok', true, 'urlebird.com', ['tiktok.com','www.tiktok.com','m.tiktok.com'], ['/login','/signup','/upload','/settings','/messages','/creator-center','/studio','/account','/age-verification'], 'ttviewer'],
@@ -122,11 +122,6 @@
   RULES.forEach(function (rule) {
     const saved = savedSettings[rule.key];
     if (!saved) { return; }
-    if (rule.key === 'reddit' && !saved.confirmedHost && String(saved.instance).toLowerCase() === 'safereddit.com') {
-      rule.enabled = false;
-      rule.instance = '';
-      return;
-    }
     if (typeof saved.enabled === 'boolean') { rule.enabled = saved.enabled; }
     if (saved.instance === '' || validHost(saved.instance)) { rule.instance = saved.instance.toLowerCase(); }
   });
@@ -353,7 +348,7 @@
       if (host === null) { alert('Enter a hostname or HTTPS origin without a path.'); return; }
       if (host) {
         if (!validHost(host)) { alert('Use a valid hostname, not an original service or a known retired host.'); return; }
-        current.instance = host; current.confirmedHost = true;
+        current.instance = host;
       } else { current.instance = ''; current.enabled = false; }
     } else if (command === 'reset') {
       delete settings[rule.key];
@@ -414,7 +409,7 @@
         }
         if (host && !validHost(host)) { render(); return; }
         const settings = readSettings();
-        const next = { enabled: !!host, instance: host || rule.instance, confirmedHost: true };
+        const next = { enabled: !!host, instance: host || rule.instance };
         settings[rule.key] = next;
         if (saveSettings(settings)) { Object.assign(rule, next); }
         else { alert('Unable to save settings.'); }
@@ -448,7 +443,7 @@
     GM_registerMenuCommand('Frontend Redirect: Configure services', () => openSettingsPanel());
     GM_registerMenuCommand('Frontend Redirect: Instance settings', configureService);
     GM_registerMenuCommand('Frontend Redirect: Reset all defaults', function () {
-      if (confirm('Reset all service settings to v1.7.0 defaults?')) {
+      if (confirm('Reset all service settings to v1.7.1 defaults?')) {
         if (saveSettings({})) { location.reload(); } else { alert('Unable to save settings.'); }
       }
     });
