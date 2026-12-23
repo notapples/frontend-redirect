@@ -2,7 +2,7 @@
 
 **Choose where links open, service by service.**
 
-Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If it is unavailable, choose another trusted frontend in the menu.
+Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If SafeReddit fails its availability check, the script tries the next preset automatically.
 
 ## Install
 
@@ -53,6 +53,16 @@ That's it. The script updates itself automatically whenever a new version is pub
 | Ultimate Guitar | freetar.de |
 
 Off by default, but available in settings: **YouTube** (Piped), **YouTube Music**, **WolframAlpha**, and **Instructables** (no working public instance right now).
+
+## Automatic failover in v1.8.0
+
+For Reddit, Instagram, Twitch, Quora, Stack Overflow, Stack Exchange and Tumblr, your selected preset comes first. Reddit starts with SafeReddit, then tries redlib.privacyredirect.com, redlib.catsarch.com and red.artemislena.eu. Open **Configure services → Failover** beside a service to enter backup numbers in priority order. Leave the list blank to disable checks. Custom destinations and Direct mode skip checks.
+
+When you open a supported original URL or click a rewritten link, the script checks one frontend homepage at a time. A 2xx response passes. Redirects, other status codes, network errors and timeouts count as failures. Each check gets up to three seconds. Successes are cached for one minute and failures for ten minutes. The next navigation after cooldown retries the preferred site. There is no background polling.
+
+If all checks fail, **Retry** ignores cached results. **Destinations** lets you change the preferred site, then reload. The script never chooses Direct as an automatic fallback. Open the original link again if you're already on a broken frontend. Browser context-menu actions can bypass click checks.
+
+Tampermonkey may ask for new permissions to check the listed hosts and open links in new tabs. Checks request only the homepage without cookies or the requested post or search query. Each contacted host can see your IP. A healthy homepage does not guarantee that a particular post will load. A site that redirects its homepage or blocks checks may appear unavailable.
 
 ## Settings
 
