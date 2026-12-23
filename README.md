@@ -1,8 +1,8 @@
 # Frontend Redirect
 
-**Browse popular sites through privacy-friendly frontends — automatically.**
+**Choose where links open, service by service.**
 
-Frontend Redirect is a userscript that sends sites like Reddit, Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. No account, no sign-up — install it once and links just open in the frontend.
+Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit opens directly by default in v1.7.0 because of reported SafeReddit downtime. To redirect Reddit, choose a trusted destination in the menu.
 
 ## Install
 
@@ -19,7 +19,7 @@ That's it. The script updates itself automatically whenever a new version is pub
 
 - **Redirects supported sites** to a privacy frontend when you open them or click a link to them.
 - **Rewrites links on other pages**, so clicking a Reddit link in a search result takes you straight to the frontend.
-- **Stays out of the way of logins** — sign-in, account, settings, and checkout pages always stay on the real site, and links carrying login tokens are never redirected.
+- **Stays out of the way of logins** — the script skips common account routes and recognized authentication parameters.
 - **Gives you the original back anytime:**
   - **Alt+click** a rewritten link to open the original site.
   - **Shift+Alt+C** copies the original link.
@@ -29,7 +29,7 @@ That's it. The script updates itself automatically whenever a new version is pub
 
 | Site | Opens in |
 | --- | --- |
-| Reddit | safereddit.com |
+| Reddit | Direct by default. Select a Redlib instance or custom host to redirect. |
 | Instagram | kittygram.irelephant.net |
 | TikTok (profile pages) | urlebird.com |
 | Twitch | safetwitch.privacyredirect.com |
@@ -56,19 +56,18 @@ Off by default, but available in settings: **YouTube** (Piped), **YouTube Music*
 
 ## Settings
 
-Open the Tampermonkey menu and choose **Frontend Redirect: Configure services**. For each site you can:
+On any ordinary webpage, open Tampermonkey and select **Frontend Redirect: Reddit destination** or **Frontend Redirect: Configure services**.
 
-- Turn the redirect **on or off**
-- Pick a **fallback instance** from a preset list (Reddit, Instagram, Twitch, Quora, Stack Overflow, Tumblr)
-- Enter a **custom instance** of your own
-- **Reset** a site back to its defaults
+- Choose **Direct (no redirect)** to use the original website.
+- Pick a listed frontend or **Custom HTTPS site…** and enter a hostname such as `example.org` or an HTTPS origin such as `https://example.org/`. The site must support the corresponding frontend routes.
+- Changes save immediately. Reload existing pages to refresh their links. If you are stuck on a failed frontend, open the original URL again after changing the setting.
 
-Your settings are saved and kept between updates.
+The **Instance settings** menu also lets you reset individual services. Existing custom hosts and opt-outs are preserved. Previously saved SafeReddit destinations switch to Direct until you explicitly select a destination again.
 
 ## Good to know
 
 - The frontends are public instances run by volunteers. They are directory-listed, not guaranteed — if one is down, pick a fallback in settings or turn that site off.
-- The script never redirects login, sign-up, account, checkout, or age-verification pages, and never forwards links that contain session tokens or credentials.
+- Direct navigation may contact the original site before the userscript runs. A frontend can see your connection and the requested path and query. Filters are best-effort. Avoid using redirects for sensitive links.
 - Frontends can change or shut down over time; instance choices are updated in new versions of the script.
 
 ## License
