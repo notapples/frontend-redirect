@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Frontend Redirect — FMHY Privacy Frontends (large)
 // @namespace    muse.frontend-redirect
-// @version      1.6.0
+// @version      1.7.0
 // @updateURL    https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @downloadURL  https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @description  Redirects supported websites to alternative frontends, with broad default coverage, manual instance selection, bypass, and original-link controls.
@@ -24,7 +24,7 @@
    */
   const RULES = [
     // key,          on,     instance,                          hosts, skipPrefixes, transform
-    ['reddit', true, 'safereddit.com', ['reddit.com','www.reddit.com','new.reddit.com','old.reddit.com','np.reddit.com','m.reddit.com'], ['/login','/register','/account','/settings','/submit','/message','/chat','/mod','/premium','/api']],
+    ['reddit', true, '', ['reddit.com','www.reddit.com','new.reddit.com','old.reddit.com','np.reddit.com','m.reddit.com'], ['/login','/register','/account','/settings','/submit','/message','/chat','/mod','/premium','/api']],
     ['youtube', false, 'piped.private.coffee', ['youtube.com','www.youtube.com','m.youtube.com'], ['/signin','/login','/account','/upload','/create','/feed/subscriptions','/feed/history','/feed/library','/paid_memberships','/purchase','/verify_age'], 'yt'],
     ['instagram', true, 'kittygram.irelephant.net', ['instagram.com','www.instagram.com'], ['/accounts','/direct','/create','/challenge','/oauth','/settings','/stories','/age_verification']],
     ['tiktok', true, 'urlebird.com', ['tiktok.com','www.tiktok.com','m.tiktok.com'], ['/login','/signup','/upload','/settings','/messages','/creator-center','/studio','/account','/age-verification'], 'ttviewer'],
@@ -52,13 +52,14 @@
     ['wolfram', false, '', ['wolframalpha.com','www.wolframalpha.com'], ['/login','/signup','/account','/settings','/pro','/subscription','/checkout']], // WolfreeAlpha: instance UNKNOWN
     ['ytmusic', false, '', ['music.youtube.com'], ['/login','/signin','/account','/upload','/library','/premium','/settings']],
     ['deviantart', true, 'skunky.bloat.cat', ['deviantart.com','www.deviantart.com'], ['/users/login','/join','/settings','/submit','/notifications','/chat']],
-    ['instructables', true, '', ['instructables.com','www.instructables.com'], ['/account','/login','/signup','/editInstructable','/create','/upload','/settings','/you']],
+    ['instructables', false, '', ['instructables.com','www.instructables.com'], ['/account','/login','/signup','/editInstructable','/create','/upload','/settings','/you']],
     ['coub', true, 'koub.bloat.cat', ['coub.com','www.coub.com'], ['/login','/signup','/create','/upload','/settings','/account']],
     ['ultguitar', true, 'freetar.de', ['ultimate-guitar.com','www.ultimate-guitar.com','tabs.ultimate-guitar.com'], ['/login','/register','/account','/settings','/submit','/pro','/checkout','/messages']],
   ].map(function (r) {
     return { key: r[0], enabled: r[1], instance: r[2], hosts: r[3], skip: r[4] || [], transform: r[5] || null };
   });
 
+  const defaultHosts = new Map(RULES.map(rule => [rule.key, rule.instance]));
   const SETTINGS_KEY = 'frontendRedirectSettingsV2';
   const LEGACY_KEY = 'frontendRedirectSettings';
   const BLOCKED_HOSTS = new Set([
@@ -67,7 +68,7 @@
   ]);
   // Directory-listed candidates only; these are not guaranteed working.
   const INSTANCE_CHOICES = {
-    reddit: ['safereddit.com', 'redlib.privacyredirect.com', 'redlib.catsarch.com', 'red.artemislena.eu'],
+    reddit: ['redlib.privacyredirect.com', 'redlib.catsarch.com', 'red.artemislena.eu'],
     instagram: ['kittygram.irelephant.net', 'kittygr.am', 'kittygram.nexussfan.cz', 'kittygram.kareem.one', 'kg.lus.lu', 'kg.meowing.de', 'kittygram.nadeko.net', 'gram.utilibre.org'],
     twitch: ['safetwitch.privacyredirect.com', 'safetwitch.canine.tools', 'safetwitch.ducks.party'],
     quora: ['quetre.iket.me', 'quora.nerdvpn.de', 'quetre.privacyredirect.com'],
@@ -85,6 +86,11 @@
     if (host.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(host)) { return false; }
     return !BLOCKED_HOSTS.has(host) && !RULES.some(r => hostMatches(r.hosts, host)) &&
       !['youtu.be', 'redd.it'].includes(host);
+  }
+  function parseInstance(input) {
+    const value = input.trim();
+    const match = /^(?:https:\/\/)?([^\/]+)\/?$/i.exec(value);
+    return match && validHost(match[1]) ? match[1].toLowerCase() : null;
   }
   function saveSettings(settings) {
     try { if (typeof GM_setValue !== 'function') { return false; } GM_setValue(SETTINGS_KEY, settings); return true; }
@@ -112,26 +118,15 @@
     return migrated;
   }
   const savedSettings = readSettings();
-  // One-time restore (v1.5.0): re-enable the default services once,
-  // keeping valid custom instance choices and clearing blank or retired
-  // overrides. Manual opt-outs made after the restore are respected.
-  const RESTORE_KEY = 'frontendRedirectRestoreV150';
-  if (readRaw(RESTORE_KEY, false) !== true) {
-    for (const rule of RULES) {
-      if (!rule.enabled) { continue; }
-      const saved = savedSettings[rule.key];
-      if (!saved || typeof saved !== 'object') { continue; }
-      delete saved.enabled;
-      if (!validHost(saved.instance)) { delete saved.instance; }
-      if (!Object.keys(saved).length) { delete savedSettings[rule.key]; }
-    }
-    if (saveSettings(savedSettings)) {
-      try { GM_setValue(RESTORE_KEY, true); } catch (e) { /* storage unavailable */ }
-    }
-  }
+  // Leave explicit opt-outs intact across upgrades.
   RULES.forEach(function (rule) {
     const saved = savedSettings[rule.key];
     if (!saved) { return; }
+    if (rule.key === 'reddit' && !saved.confirmedHost && String(saved.instance).toLowerCase() === 'safereddit.com') {
+      rule.enabled = false;
+      rule.instance = '';
+      return;
+    }
     if (typeof saved.enabled === 'boolean') { rule.enabled = saved.enabled; }
     if (saved.instance === '' || validHost(saved.instance)) { rule.instance = saved.instance.toLowerCase(); }
   });
@@ -354,10 +349,11 @@
     } else if (command === 'instance') {
       const input = prompt('Enter an instance hostname (for example, example.net). Leave blank to disable this instance.', rule.instance || '');
       if (input === null) { return; }
-      const host = input.trim();
+      const host = input.trim() ? parseInstance(input) : '';
+      if (host === null) { alert('Enter a hostname or HTTPS origin without a path.'); return; }
       if (host) {
         if (!validHost(host)) { alert('Use a valid hostname, not an original service or a known retired host.'); return; }
-        current.instance = host.toLowerCase();
+        current.instance = host; current.confirmedHost = true;
       } else { current.instance = ''; current.enabled = false; }
     } else if (command === 'reset') {
       delete settings[rule.key];
@@ -369,53 +365,63 @@
     if (!saveSettings(settings)) { alert('Unable to save settings.'); return; }
     location.reload();
   }
-  function openSettingsPanel() {
+  function openSettingsPanel(focusKey) {
     const existing = document.getElementById('frontend-redirect-panel');
-    if (existing) { existing.remove(); return; }
-    const settings = readSettings();
+    if (existing) { existing.remove(); }
     const overlay = document.createElement('div');
     overlay.id = 'frontend-redirect-panel';
+    const shadow = overlay.attachShadow({ mode: 'closed' });
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;';
     const box = document.createElement('div');
-    box.style.cssText = 'background:Canvas;color:CanvasText;max-width:440px;width:92%;max-height:82vh;overflow:auto;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,0.35);border:1px solid rgba(128,128,128,0.4);';
+    box.style.cssText = 'background:Canvas;color:CanvasText;max-width:520px;width:92%;max-height:82vh;overflow:auto;border-radius:12px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,0.35);border:1px solid rgba(128,128,128,0.4);';
     const title = document.createElement('div');
     title.textContent = 'Frontend Redirect — services';
     title.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:4px;';
     box.appendChild(title);
     const note = document.createElement('div');
-    note.textContent = 'Switches save immediately. Reload the page to apply them here. Instances are changed under "Instance settings".';
+    note.textContent = 'Changes save immediately. Reload open tabs to update links. Direct opens the original site. Only choose frontends you trust.';
     note.style.cssText = 'font-size:12px;opacity:0.75;margin-bottom:10px;';
     box.appendChild(note);
     for (const rule of RULES) {
-      const row = document.createElement('label');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid rgba(128,128,128,0.25);cursor:pointer;';
-      const text = document.createElement('span');
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #8885;flex-wrap:wrap;';
       const name = document.createElement('span');
       name.textContent = rule.key;
-      name.style.cssText = 'font-size:14px;';
-      const detail = document.createElement('span');
-      detail.textContent = rule.instance ? ' → ' + rule.instance : ' — no instance set';
-      detail.style.cssText = 'font-size:12px;opacity:0.65;';
-      text.appendChild(name);
-      text.appendChild(detail);
-      const toggle = document.createElement('input');
-      toggle.type = 'checkbox';
-      toggle.checked = !!rule.enabled;
-      toggle.style.cssText = 'width:20px;height:20px;flex:none;cursor:pointer;';
-      toggle.addEventListener('change', function () {
-        if (toggle.checked && !validHost(rule.instance)) {
-          alert('Set a valid instance hostname for ' + rule.key + ' first (Tampermonkey menu → Instance settings).');
-          toggle.checked = false;
-          return;
+      name.style.cssText = 'width:125px;font-size:14px;font-weight:600;';
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', rule.key + ' destination');
+      select.style.cssText = 'flex:1 1 200px;min-width:0;max-width:100%;padding:6px;font-size:14px;';
+      function render() {
+        select.replaceChildren();
+        const hosts = new Set([rule.instance, ...(INSTANCE_CHOICES[rule.key] || [])]);
+        const defaults = defaultHosts.get(rule.key);
+        if (defaults) { hosts.add(defaults); }
+        select.add(new Option('Direct (no redirect)', ''));
+        for (const host of hosts) {
+          if (validHost(host)) { select.add(new Option(host, host)); }
         }
-        rule.enabled = toggle.checked;
-        const current = Object.assign({}, settings[rule.key] || {});
-        current.enabled = toggle.checked;
-        settings[rule.key] = current;
-        if (!saveSettings(settings)) { alert('Unable to save settings.'); }
+        select.add(new Option('Custom HTTPS site…', ':custom'));
+        select.value = rule.enabled && validHost(rule.instance) ? rule.instance : '';
+      }
+      select.addEventListener('change', function (event) {
+        if (!event.isTrusted) { render(); return; }
+        let host = select.value;
+        if (host === ':custom') {
+          const answer = prompt('Enter a trusted hostname or HTTPS origin without a path.', rule.instance);
+          if (answer === null) { render(); return; }
+          host = parseInstance(answer);
+          if (!host) { alert('Invalid frontend hostname.'); render(); return; }
+        }
+        if (host && !validHost(host)) { render(); return; }
+        const settings = readSettings();
+        const next = { enabled: !!host, instance: host || rule.instance, confirmedHost: true };
+        settings[rule.key] = next;
+        if (saveSettings(settings)) { Object.assign(rule, next); }
+        else { alert('Unable to save settings.'); }
+        render();
       });
-      row.appendChild(text);
-      row.appendChild(toggle);
+      render();
+      row.append(name, select);
       box.appendChild(row);
     }
     const footer = document.createElement('div');
@@ -431,15 +437,18 @@
     footer.appendChild(reloadBtn);
     footer.appendChild(closeBtn);
     box.appendChild(footer);
-    overlay.appendChild(box);
-    overlay.addEventListener('click', function (event) { if (event.target === overlay) { overlay.remove(); } });
+    shadow.appendChild(box);
+    box.addEventListener('click', event => event.stopPropagation());
+    overlay.addEventListener('click', () => overlay.remove());
     document.documentElement.appendChild(overlay);
+    if (focusKey === 'reddit') { box.querySelector('select').focus(); }
   }
   if (typeof GM_registerMenuCommand === 'function') {
-    GM_registerMenuCommand('Frontend Redirect: Configure services', openSettingsPanel);
+    GM_registerMenuCommand('Frontend Redirect: Reddit destination', () => openSettingsPanel('reddit'));
+    GM_registerMenuCommand('Frontend Redirect: Configure services', () => openSettingsPanel());
     GM_registerMenuCommand('Frontend Redirect: Instance settings', configureService);
     GM_registerMenuCommand('Frontend Redirect: Reset all defaults', function () {
-      if (confirm('Reset all service settings to v1.6.0 defaults?')) {
+      if (confirm('Reset all service settings to v1.7.0 defaults?')) {
         if (saveSettings({})) { location.reload(); } else { alert('Unable to save settings.'); }
       }
     });
