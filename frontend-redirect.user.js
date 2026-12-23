@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Frontend Redirect — FMHY Privacy Frontends (large)
 // @namespace    muse.frontend-redirect
-// @version      1.7.1
+// @version      1.8.0
 // @updateURL    https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @downloadURL  https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js
 // @description  Redirects supported websites to alternative frontends, with broad default coverage, manual instance selection, bypass, and original-link controls.
@@ -11,6 +11,30 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
+// @grant        GM_openInTab
+// @connect      redlib.privacyredirect.com
+// @connect      redlib.catsarch.com
+// @connect      red.artemislena.eu
+// @connect      kittygram.irelephant.net
+// @connect      kittygr.am
+// @connect      kittygram.nexussfan.cz
+// @connect      kittygram.kareem.one
+// @connect      kg.lus.lu
+// @connect      kg.meowing.de
+// @connect      kittygram.nadeko.net
+// @connect      gram.utilibre.org
+// @connect      safetwitch.privacyredirect.com
+// @connect      safetwitch.canine.tools
+// @connect      safetwitch.ducks.party
+// @connect      quetre.iket.me
+// @connect      quora.nerdvpn.de
+// @connect      quetre.privacyredirect.com
+// @connect      anonymousoverflow.privacyredirect.com
+// @connect      overflow.ducks.party
+// @connect      priviblur.ducks.party
+// @connect      safereddit.com
+// @connect      tumblr.nerdvpn.de
 // @license      MIT
 // ==/UserScript==
 
@@ -122,6 +146,7 @@
   RULES.forEach(function (rule) {
     const saved = savedSettings[rule.key];
     if (!saved) { return; }
+    if (Array.isArray(saved.order)) { rule.order = saved.order; }
     if (typeof saved.enabled === 'boolean') { rule.enabled = saved.enabled; }
     if (saved.instance === '' || validHost(saved.instance)) { rule.instance = saved.instance.toLowerCase(); }
   });
@@ -294,7 +319,135 @@
     const state = anchor && rewritten.get(anchor);
     return state && anchor.getAttribute('href') === state.target ? { anchor, href: state.href } : null;
   }
+  // Only probe built-in destinations explicitly declared in @connect.
+  function presets(rule) {
+    return [...new Set([defaultHosts.get(rule.key), ...(INSTANCE_CHOICES[rule.key] || [])])].filter(validHost);
+  }
+  function candidates(rule) {
+    if (!rule || !rule.enabled || !INSTANCE_CHOICES[rule.key]) { return []; }
+    const allowed = presets(rule);
+    if (!allowed.includes(rule.instance)) { return []; }
+    const order = Array.isArray(rule.order) ? rule.order : allowed;
+    return [...new Set([rule.instance, ...order.filter(h => allowed.includes(h))])];
+  }
+  function routeRule(original) {
+    const host = new URL(original).hostname;
+    return ruleFor(host === 'redd.it' ? 'reddit.com' : host);
+  }
+  const checking = new Map();
+  function available(host, retry) {
+    const key = 'frontendHealth:' + host;
+    const cached = readRaw(key, null);
+    if (!retry && cached && cached.until > Date.now()) { return Promise.resolve(cached.ok); }
+    if (checking.has(host)) { return checking.get(host); }
+    const task = new Promise(resolve => {
+      let done = false, request;
+      function finish(ok) {
+        if (done) { return; }
+        done = true;
+        clearTimeout(timer);
+        try { GM_setValue(key, { ok, until: Date.now() + (ok ? 60000 : 600000) }); } catch (_) {}
+        resolve(ok);
+      }
+      // Anonymous fetch mode may ignore the manager's own timeout.
+      const timer = setTimeout(() => {
+        finish(false);
+        if (request && request.abort) { request.abort(); }
+      }, 3000);
+      try {
+        request = GM_xmlhttpRequest({
+          method: 'GET', url: 'https://' + host + '/', anonymous: true,
+          redirect: 'error', timeout: 3000, nocache: true,
+          onload: r => {
+            try {
+              finish(r.status >= 200 && r.status < 300 &&
+                (!r.finalUrl || new URL(r.finalUrl).origin === 'https://' + host));
+            } catch (_) { finish(false); }
+          },
+          onabort: () => finish(false), onerror: () => finish(false), ontimeout: () => finish(false)
+        });
+      } catch (_) { finish(false); }
+    }).finally(() => checking.delete(host));
+    checking.set(host, task);
+    return task;
+  }
+  async function choose(target, hosts, retry) {
+    for (const host of hosts) {
+      if (await available(host, retry)) {
+        const url = new URL(target);
+        url.hostname = host;
+        return url.href;
+      }
+    }
+    return null;
+  }
+  let navigation = 0;
+  function statusPanel(message, actions) {
+    const root = document.documentElement || document.appendChild(document.createElement('html'));
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#101923;color:white;display:grid;place-items:center;';
+    const shadow = layer.attachShadow({mode:'closed'});
+    const box = document.createElement('div');
+    box.style.cssText = 'font:16px/1.5 system-ui;max-width:460px;padding:24px;';
+    const title = document.createElement('strong');
+    title.textContent = 'Frontend Redirect';
+    const note = document.createElement('p');
+    note.textContent = message;
+    box.append(title, note);
+    for (const [label, action] of actions) {
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.style.cssText = 'padding:8px 12px;margin:4px;cursor:pointer;';
+      button.addEventListener('click', e => { if (e.isTrusted) { action(); } });
+      box.appendChild(button);
+    }
+    shadow.appendChild(box);
+    root.appendChild(layer);
+    return layer;
+  }
+  let notice;
+  async function navigate(original, target, hosts, landing, newTab, background, retry = false) {
+    const id = ++navigation;
+    const start = location.href;
+    if (notice) { notice.remove(); }
+    if (landing) { notice = statusPanel('Checking frontend availability…', []); }
+    const result = await choose(target, hosts, retry);
+    if (id !== navigation || start !== location.href) { return; }
+    if (notice) { notice.remove(); }
+    if (result && (!landing || canLand(result))) {
+      if (newTab) { GM_openInTab(result, { active: !background, setParent: true }); }
+      else if (landing) { location.replace(result); }
+      else { location.assign(result); }
+      return;
+    }
+    const actions = [
+      ['Retry', () => navigate(original, target, hosts, landing, newTab, background, true)],
+      ['Destinations', () => openSettingsPanel(routeRule(original)?.key)]
+    ];
+    if (!landing) { actions.push(['Cancel', () => notice.remove()]); }
+    else { actions.push(['Go back', () => history.back()]); }
+    notice = statusPanel(result ? 'Stopped a redirect loop. Choose another frontend and reload.' :
+      'No frontend passed the check. Check Tampermonkey permissions or choose another destination and reload. Tried: ' + hosts.join(', '), actions);
+  }
+  function checkClick(event) {
+    if (!event.isTrusted || event.defaultPrevented || event.altKey ||
+        (event.type === 'click' ? event.button !== 0 : event.button !== 1)) { return; }
+    const link = originalLinkFromTarget(event.target);
+    if (!link || link.anchor.hasAttribute('download')) { return; }
+    const rule = routeRule(link.href);
+    const hosts = candidates(rule);
+    if (hosts.length < 2) { return; }
+    const target = frontendUrl(link.href, location.hostname);
+    if (!target) { return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const background = event.button === 1 || event.ctrlKey || event.metaKey;
+    navigate(link.href, target, hosts, false, background || event.shiftKey || link.anchor.target === '_blank', background && !event.shiftKey);
+  }
+
   function installLinkControls() {
+    document.addEventListener('click', checkClick, true);
+    document.addEventListener('auxclick', checkClick, true);
     document.addEventListener('click', function (event) {
       if (!event.altKey || event.button !== 0) { return; }
       const original = originalLinkFromTarget(event.target);
@@ -374,7 +527,7 @@
     title.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:4px;';
     box.appendChild(title);
     const note = document.createElement('div');
-    note.textContent = 'Changes save immediately. Reload open tabs to update links. Direct opens the original site. Only choose frontends you trust.';
+    note.textContent = 'Changes save immediately. Reload open tabs to update links. Direct opens the original site. Failover checks preset sites in order. Use Failover to reorder or disable checks.';
     note.style.cssText = 'font-size:12px;opacity:0.75;margin-bottom:10px;';
     box.appendChild(note);
     for (const rule of RULES) {
@@ -409,7 +562,7 @@
         }
         if (host && !validHost(host)) { render(); return; }
         const settings = readSettings();
-        const next = { enabled: !!host, instance: host || rule.instance };
+        const next = { ...settings[rule.key], enabled: !!host, instance: host || rule.instance };
         settings[rule.key] = next;
         if (saveSettings(settings)) { Object.assign(rule, next); }
         else { alert('Unable to save settings.'); }
@@ -417,6 +570,31 @@
       });
       render();
       row.append(name, select);
+      if (INSTANCE_CHOICES[rule.key]) {
+        const edit = document.createElement('button');
+        edit.textContent = 'Failover';
+        edit.addEventListener('click', e => {
+          if (!e.isTrusted) { return; }
+          const hosts = presets(rule);
+          if (!rule.enabled || !hosts.includes(rule.instance)) {
+            alert('Select a listed frontend first. Direct and custom destinations skip checks.');
+            return;
+          }
+          const others = hosts.filter(h => h !== rule.instance);
+          const value = prompt('Preferred: ' + rule.instance +
+            '\nEnter fallback numbers in order, separated by commas. Leave blank to disable failover for this service.\n' +
+            others.map((h,i) => (i + 1) + '. ' + h).join('\n'),
+            candidates(rule).slice(1).map(h => others.indexOf(h) + 1).join(', '));
+          if (value === null) { return; }
+          const order = value.trim() ? value.trim().split(/[,\s]+/).map(n => others[Number(n) - 1]) : [];
+          if (order.some(h => !h)) { alert('Invalid choice. No changes saved.'); return; }
+          const settings = readSettings();
+          settings[rule.key] = { ...settings[rule.key], order: [...new Set(order)] };
+          if (saveSettings(settings)) { rule.order = settings[rule.key].order; }
+          else { alert('Unable to save settings.'); }
+        });
+        row.appendChild(edit);
+      }
       box.appendChild(row);
     }
     const footer = document.createElement('div');
@@ -443,7 +621,7 @@
     GM_registerMenuCommand('Frontend Redirect: Configure services', () => openSettingsPanel());
     GM_registerMenuCommand('Frontend Redirect: Instance settings', configureService);
     GM_registerMenuCommand('Frontend Redirect: Reset all defaults', function () {
-      if (confirm('Reset all service settings to v1.7.1 defaults?')) {
+      if (confirm('Reset all service settings to v1.8.0 defaults?')) {
         if (saveSettings({})) { location.reload(); } else { alert('Unable to save settings.'); }
       }
     });
@@ -476,7 +654,15 @@
     return true;
   }
   const target = frontendUrl(location.href, null);
-  if (target && target !== location.href && canLand(target)) { location.replace(target); return; }
+  if (target && target !== location.href) {
+    const hosts = candidates(routeRule(location.href));
+    if (hosts.length > 1) {
+      window.stop();
+      navigate(location.href, target, hosts, true, false, false);
+      return;
+    }
+    if (canLand(target)) { location.replace(target); return; }
+  }
   installLinkControls();
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', startObserver, { once: true }); }
   else { startObserver(); }
