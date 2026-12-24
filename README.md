@@ -1,6 +1,6 @@
 # Frontend Redirect
 
-**Choose where links open, service by service.**
+**Choose where links open, service by service.** Use this Tampermonkey or Violentmonkey userscript in a compatible browser to open Reddit and other public links in alternative frontends without editing each URL.
 
 Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If SafeReddit fails its availability check, the script tries the next preset automatically.
 
@@ -80,6 +80,20 @@ The **Instance settings** menu also lets you reset individual services. Existing
 - Direct navigation may contact the original site before the userscript runs. A frontend can see your connection and the requested path and query. Filters are best-effort. Avoid using redirects for sensitive links.
 - Frontends can change or shut down over time; instance choices are updated in new versions of the script.
 
+## Frequently asked questions
+
+### How do I redirect Reddit links to Redlib automatically?
+
+Open **Frontend Redirect: Configure services**, choose a Redlib instance for Reddit and reload open tabs. Other services keep their own settings.
+
+### What happens when SafeReddit is down?
+
+With failover enabled, the script checks the next preset in your list. A responsive homepage can still have a broken post. [Change the backup order](#automatic-failover-in-v180) or switch Reddit to **Direct (no redirect)**.
+
+### Can I use my own frontend for just one site?
+
+Yes. Choose **Custom HTTPS site…** for that service. Custom destinations skip automatic checks. Only use a host you trust with the links you visit.
+
 ## License
 
-MIT
+[MIT](./LICENSE)
