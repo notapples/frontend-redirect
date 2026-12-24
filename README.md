@@ -1,5 +1,9 @@
 # Frontend Redirect
 
+[![Install Frontend Redirect](https://img.shields.io/badge/Install-Userscript-2ea44f?style=for-the-badge)](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)
+
+Needs [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey — then click the button and choose **Install**.
+
 **Choose where links open, service by service.** Use this Tampermonkey or Violentmonkey userscript in a compatible browser to open Reddit and other public links in alternative frontends without editing each URL.
 
 Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If SafeReddit fails its availability check, the script tries the next preset automatically.
