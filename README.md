@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/project-logo.png" width="128" alt="Frontend Redirect logo">
+</p>
+
 # Frontend Redirect
 
 [![Install Frontend Redirect](https://img.shields.io/badge/Install-Userscript-2ea44f?style=for-the-badge)](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)
