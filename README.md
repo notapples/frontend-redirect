@@ -6,15 +6,15 @@
 
 [![Install Frontend Redirect](https://img.shields.io/badge/Install-Userscript-2ea44f?style=for-the-badge)](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)
 
-Needs [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey — then click the button and choose **Install**.
+Needs a userscript manager — **recommended: [Violentmonkey](https://violentmonkey.github.io/) (open source)**; also works with [Tampermonkey](https://www.tampermonkey.net/) — then click the button and choose **Install**.
 
-**Choose where links open, service by service.** Use this Tampermonkey or Violentmonkey userscript in a compatible browser to open Reddit and other public links in alternative frontends without editing each URL.
+**Choose where links open, service by service.** Use this userscript (with Violentmonkey, recommended, or Tampermonkey) in a compatible browser to open Reddit and other public links in alternative frontends without editing each URL.
 
 Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If SafeReddit fails its availability check, the script tries the next preset automatically.
 
 ## Install
 
-1. Install a userscript manager for your browser, such as [Tampermonkey](https://www.tampermonkey.net/) or Violentmonkey.
+1. Install a userscript manager for your browser. **Recommended: [Violentmonkey](https://violentmonkey.github.io/) (open source).** Also works with [Tampermonkey](https://www.tampermonkey.net/).
 2. Click the install link:
 
    **[Install Frontend Redirect](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)**
@@ -70,11 +70,11 @@ When you open a supported original URL or click a rewritten link, the script che
 
 If all checks fail, **Retry** ignores cached results. **Destinations** lets you change the preferred site, then reload. The script never chooses Direct as an automatic fallback. Open the original link again if you're already on a broken frontend. Browser context-menu actions can bypass click checks.
 
-Tampermonkey may ask for new permissions to check the listed hosts and open links in new tabs. Checks request only the homepage without cookies or the requested post or search query. Each contacted host can see your IP. A healthy homepage does not guarantee that a particular post will load. A site that redirects its homepage or blocks checks may appear unavailable.
+Violentmonkey (or Tampermonkey) may ask for new permissions to check the listed hosts and open links in new tabs. Checks request only the homepage without cookies or the requested post or search query. Each contacted host can see your IP. A healthy homepage does not guarantee that a particular post will load. A site that redirects its homepage or blocks checks may appear unavailable.
 
 ## Settings
 
-On any ordinary webpage, open Tampermonkey and select **Frontend Redirect: Reddit destination** or **Frontend Redirect: Configure services**.
+On any ordinary webpage, open Violentmonkey (or Tampermonkey) and select **Frontend Redirect: Reddit destination** or **Frontend Redirect: Configure services**.
 
 - Choose **Direct (no redirect)** to use the original website.
 - Pick a listed frontend or **Custom HTTPS site…** and enter a hostname such as `example.org` or an HTTPS origin such as `https://example.org/`. The site must support the corresponding frontend routes.
