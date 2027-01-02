@@ -1,41 +1,49 @@
-<p align="center">
-  <img src="assets/project-logo.png" width="128" alt="Frontend Redirect logo">
-</p>
+<img align="right" src="assets/project-logo.png" width="88" alt="Frontend Redirect logo">
 
 # Frontend Redirect
 
-[![Install Frontend Redirect](https://img.shields.io/badge/Install-Userscript-2ea44f?style=for-the-badge)](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)
+Automatically open Reddit, Instagram, Medium and other public links in alternative frontends. This userscript redirects Reddit to **SafeReddit** by default. Prefer **Redlib**? Change Reddit alone and keep your other sites as they are.
 
-Needs a userscript manager — **recommended: [Violentmonkey](https://violentmonkey.github.io/) (open source)**; also works with [Tampermonkey](https://www.tampermonkey.net/) — then click the button and choose **Install**.
-
-**Choose where links open, service by service.** Use this userscript (with Violentmonkey, recommended, or Tampermonkey) in a compatible browser to open Reddit and other public links in alternative frontends without editing each URL.
-
-Frontend Redirect is a userscript that sends sites like Instagram, TikTok, and Medium to lighter, privacy-respecting alternative frontends instead of the originals. Reddit redirects to SafeReddit by default. If SafeReddit fails its availability check, the script tries the next preset automatically.
+**[Install Frontend Redirect](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)** · [Supported sites](#supported-sites) · [Settings](#settings) · [Privacy](#privacy)
 
 ## Install
 
-1. Install a userscript manager for your browser. **Recommended: [Violentmonkey](https://violentmonkey.github.io/) (open source).** Also works with [Tampermonkey](https://www.tampermonkey.net/).
-2. Click the install link:
+1. Add [Violentmonkey](https://violentmonkey.github.io/) or [Tampermonkey](https://www.tampermonkey.net/) to your browser.
+2. [Open the userscript](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js) and confirm **Install**.
+3. Reload open tabs. Try a Reddit link in a search result to see the redirect.
 
-   **[Install Frontend Redirect](https://raw.githubusercontent.com/notapples/frontend-redirect/main/frontend-redirect.user.js)**
+The script handles direct visits and rewrites links on other pages. It skips common login and account pages and URLs with recognized authentication parameters.
 
-3. Your userscript manager will show an install screen — click **Install**.
+## Settings
 
-That's it. The script updates itself automatically whenever a new version is published here.
+### How do I redirect Reddit links to Redlib automatically?
 
-## What it does
+Open your userscript manager on a regular webpage. Choose **Frontend Redirect: Reddit destination**, pick a Redlib host and reload your tabs.
 
-- **Redirects supported sites** to a privacy frontend when you open them or click a link to them.
-- **Rewrites links on other pages**, so clicking a Reddit link in a search result takes you straight to the frontend.
-- **Stays out of the way of logins** — the script skips common account routes and recognized authentication parameters.
-- **Gives you the original back anytime:**
-  - **Alt+click** a rewritten link to open the original site.
-  - **Shift+Alt+C** copies the original link.
-  - Add `?front=off` to any URL to skip the redirect once.
+For other sites, open **Frontend Redirect: Configure services**. Each service saves its own choice immediately.
+
+| Choose | Result |
+| --- | --- |
+| A preset | Open links on that frontend and use its configured backups when available. |
+| **Direct (no redirect)** | Keep using the original website. |
+| **Custom HTTPS site…** | Enter a trusted hostname or HTTPS origin such as `https://example.org/`. It must support that frontend’s URL paths. |
+
+Use **Frontend Redirect: Instance settings** to reset individual services. Reload existing pages after making changes.
+
+### Open or copy an original link
+
+- **Alt + click** a rewritten link to open the original site once.
+- Focus a rewritten link with **Tab**, then press **Shift + Alt + C** to copy its original URL.
+- Add `?front=off` to skip a redirect once. Use `&front=off` if the URL already has a query string.
 
 ## Supported sites
 
-| Site | Opens in |
+The script enables the destinations below by default. Public hosts can change or go offline.
+
+<details>
+<summary>Show all default destinations, from Reddit to Ultimate Guitar</summary>
+
+| Site | Default destination |
 | --- | --- |
 | Reddit | safereddit.com |
 | Instagram | kittygram.irelephant.net |
@@ -60,48 +68,31 @@ That's it. The script updates itself automatically whenever a new version is pub
 | Coub | koub.bloat.cat |
 | Ultimate Guitar | freetar.de |
 
-Off by default, but available in settings: **YouTube** (Piped), **YouTube Music**, **WolframAlpha**, and **Instructables** (no working public instance right now).
+</details>
 
-## Automatic failover in v1.8.0
+YouTube (Piped), YouTube Music, WolframAlpha and Instructables start disabled. Some need a custom host.
 
-For Reddit, Instagram, Twitch, Quora, Stack Overflow, Stack Exchange and Tumblr, your selected preset comes first. Reddit starts with SafeReddit, then tries redlib.privacyredirect.com, redlib.catsarch.com and red.artemislena.eu. Open **Configure services → Failover** beside a service to enter backup numbers in priority order. Leave the list blank to disable checks. Custom destinations and Direct mode skip checks.
+## What happens when SafeReddit is down?
 
-When you open a supported original URL or click a rewritten link, the script checks one frontend homepage at a time. A 2xx response passes. Redirects, other status codes, network errors and timeouts count as failures. Each check gets up to three seconds. Successes are cached for one minute and failures for ten minutes. The next navigation after cooldown retries the preferred site. There is no background polling.
+The script checks the preferred homepage first, then tries backups in order. The default Reddit backups are `redlib.privacyredirect.com`, `redlib.catsarch.com` and `red.artemislena.eu`.
 
-If all checks fail, **Retry** ignores cached results. **Destinations** lets you change the preferred site, then reload. The script never chooses Direct as an automatic fallback. Open the original link again if you're already on a broken frontend. Browser context-menu actions can bypass click checks.
+Open **Configure services → Failover** beside a service to enter backup numbers in priority order. Clear the list to turn off checks. Reddit, Instagram, Twitch, Quora, Stack Overflow, Stack Exchange and Tumblr support failover. Direct and custom destinations skip checks.
 
-Violentmonkey (or Tampermonkey) may ask for new permissions to check the listed hosts and open links in new tabs. Checks request only the homepage without cookies or the requested post or search query. Each contacted host can see your IP. A healthy homepage does not guarantee that a particular post will load. A site that redirects its homepage or blocks checks may appear unavailable.
+If all checks fail, choose **Retry** to ignore cached results or **Destinations** to change sites. The script never falls back to the original site automatically. If you’re already on a broken frontend, reopen the original URL.
 
-## Settings
+<details>
+<summary>How availability checks work</summary>
 
-On any ordinary webpage, open Violentmonkey (or Tampermonkey) and select **Frontend Redirect: Reddit destination** or **Frontend Redirect: Configure services**.
+The script checks one homepage at a time during navigation. Each has three seconds to return an HTTP 2xx response. Redirects, errors and timeouts count as failures. A success lasts one minute in the cache and a failure lasts ten minutes. The next visit after that retries the preferred host.
 
-- Choose **Direct (no redirect)** to use the original website.
-- Pick a listed frontend or **Custom HTTPS site…** and enter a hostname such as `example.org` or an HTTPS origin such as `https://example.org/`. The site must support the corresponding frontend routes.
-- Changes save immediately. Reload existing pages to refresh their links. If you are stuck on a failed frontend, open the original URL again after changing the setting.
+There’s no background polling. Browser context menus can bypass checks, and a working homepage can still have a broken post.
 
-The **Instance settings** menu also lets you reset individual services. Existing custom hosts and opt-outs are preserved.
+</details>
 
-## Good to know
+## Privacy
 
-- The frontends are public instances run by volunteers. They are directory-listed, not guaranteed — if one is down, pick a fallback in settings or turn that site off.
-- Direct navigation may contact the original site before the userscript runs. A frontend can see your connection and the requested path and query. Filters are best-effort. Avoid using redirects for sensitive links.
-- Frontends can change or shut down over time; instance choices are updated in new versions of the script.
+Your userscript manager may request access to the listed hosts and permission to open tabs. Homepage checks omit cookies, post paths and search queries. Each host can see your IP address.
 
-## Frequently asked questions
+When you open a page, the frontend sees the requested path and query. A direct visit can contact the original site before the script runs. Use trusted hosts and avoid redirecting sensitive links.
 
-### How do I redirect Reddit links to Redlib automatically?
-
-Open **Frontend Redirect: Configure services**, choose a Redlib instance for Reddit and reload open tabs. Other services keep their own settings.
-
-### What happens when SafeReddit is down?
-
-With failover enabled, the script checks the next preset in your list. A responsive homepage can still have a broken post. [Change the backup order](#automatic-failover-in-v180) or switch Reddit to **Direct (no redirect)**.
-
-### Can I use my own frontend for just one site?
-
-Yes. Choose **Custom HTTPS site…** for that service. Custom destinations skip automatic checks. Only use a host you trust with the links you visit.
-
-## License
-
-[MIT](./LICENSE)
+[View the userscript](frontend-redirect.user.js) · [MIT License](LICENSE)
